@@ -1,5 +1,5 @@
 AWSTemplateFormatVersion: '2010-09-09'
-Description: 'CloudCommerce - Infrastructure as Code for AWS Academy Account (Con DynamoDB)'
+Description: 'CloudCommerce - Infrastructure as Code for AWS Academy Account (Con DynamoDB y TaskRoles)'
 
 Parameters:
   EnvironmentName:
@@ -26,7 +26,7 @@ Parameters:
 
 Resources:
   # ==========================================
-  # Bases de Datos (DynamoDB) - ¡NUEVO!
+  # Bases de Datos (DynamoDB)
   # ==========================================
   ProductsTable:
     Type: AWS::DynamoDB::Table
@@ -370,7 +370,6 @@ Resources:
       Cpu: '256'
       Memory: '512'
       ExecutionRoleArn: !Sub 'arn:aws:iam::${AWS::AccountId}:role/LabRole'
-      # El frontend no suele necesitar base de datos directa, pero añadimos el TaskRole por seguridad
       TaskRoleArn: !Sub 'arn:aws:iam::${AWS::AccountId}:role/LabRole' 
       ContainerDefinitions:
         - Name: frontend
@@ -404,6 +403,7 @@ Resources:
       Cpu: '256'
       Memory: '512'
       ExecutionRoleArn: !Sub 'arn:aws:iam::${AWS::AccountId}:role/LabRole'
+      TaskRoleArn: !Sub 'arn:aws:iam::${AWS::AccountId}:role/LabRole'
       ContainerDefinitions:
         - Name: products-service
           Image: !Sub '${AccountId}.dkr.ecr.${Region}.amazonaws.com/cloudcommerce/products-service:latest'
@@ -439,6 +439,7 @@ Resources:
       Cpu: '256'
       Memory: '512'
       ExecutionRoleArn: !Sub 'arn:aws:iam::${AWS::AccountId}:role/LabRole'
+      TaskRoleArn: !Sub 'arn:aws:iam::${AWS::AccountId}:role/LabRole'
       ContainerDefinitions:
         - Name: cart-service
           Image: !Sub '${AccountId}.dkr.ecr.${Region}.amazonaws.com/cloudcommerce/cart-service:latest'
@@ -474,6 +475,7 @@ Resources:
       Cpu: '256'
       Memory: '512'
       ExecutionRoleArn: !Sub 'arn:aws:iam::${AWS::AccountId}:role/LabRole'
+      TaskRoleArn: !Sub 'arn:aws:iam::${AWS::AccountId}:role/LabRole'
       ContainerDefinitions:
         - Name: checkout-service
           Image: !Sub '${AccountId}.dkr.ecr.${Region}.amazonaws.com/cloudcommerce/checkout-service:latest'
@@ -498,7 +500,6 @@ Resources:
             Retries: 3
             StartPeriod: 15
           Essential: true
-
 
   # ==========================================
   # ECS Services
@@ -628,7 +629,6 @@ Outputs:
     Export:
       Name: !Sub '${EnvironmentName}-log-group'
   
-  # Salidas de las nuevas tablas para referencia rápida
   ProductsTableNameOutput:
     Description: 'Products DynamoDB Table Name'
     Value: !Ref ProductsTable
