@@ -10,17 +10,23 @@ const app = express()
 app.use(cors())
 app.use(express.json())
 
-// 2. Configuramos el cliente de DynamoDB. 
-// No necesitamos poner contraseñas aquí porque AWS Fargate usará el "TaskRole" que le asignaste en CloudFormation.
-const client = new DynamoDBClient({})
-const docClient = DynamoDBDocumentClient.from(client)
+// 2. Configuramos el cliente de DynamoDB con la región explícita
+const client = new DynamoDBClient({ 
+  region: process.env.AWS_REGION || 'us-east-1' 
+})
 
-// Tomamos el nombre de la tabla que CloudFormation nos inyectó, o usamos un valor por defecto.
+// 3. Le decimos a DynamoDB que ignore cualquier campo vacío (undefined) en lugar de fallar
+const docClient = DynamoDBDocumentClient.from(client, {
+  marshallOptions: {
+    removeUndefinedValues: true 
+  }
+})
+
+// Tomamos el nombre de la tabla que CloudFormation nos inyectó
 const ORDERS_TABLE = process.env.ORDERS_TABLE || 'cloudcommerce-Orders'
 
 app.get('/health', (_req, res) => res.json({ status: 'ok', service: 'checkout' }))
 
-// 3. Convertimos la ruta en 'async' para poder esperar la respuesta de AWS
 app.post('/api/checkout', async (req, res) => {
   const { userId, items, shipping, payment } = req.body
 
@@ -38,7 +44,7 @@ app.post('/api/checkout', async (req, res) => {
 
   const orderId = `ORD-${crypto.randomBytes(4).toString('hex').toUpperCase()}`
   const order = {
-    orderId, // Esta es la llave principal (PK) en DynamoDB
+    orderId, // PK en DynamoDB
     userId,
     items,
     shipping: shipping || null,
@@ -49,7 +55,7 @@ app.post('/api/checkout', async (req, res) => {
   }
 
   try {
-    // 4. Guardamos la orden real en DynamoDB usando PutCommand
+    // 4. Guardamos la orden en DynamoDB
     await docClient.send(new PutCommand({
       TableName: ORDERS_TABLE,
       Item: order
@@ -64,7 +70,6 @@ app.post('/api/checkout', async (req, res) => {
   }
 })
 
-// 5. Actualizamos el método GET para buscar en DynamoDB
 app.get('/api/orders/:orderId', async (req, res) => {
   try {
     const response = await docClient.send(new GetCommand({
